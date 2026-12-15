@@ -89,6 +89,11 @@ pub enum CreateComponent<'a> {
     ///
     /// A container is a flexible component that can hold multiple nested components.
     Container(CreateContainer<'a>),
+    /// Represents a collapsible component (V2).
+    ///
+    /// A collapsible is a top-level layout component that groups components into one or more
+    /// collapsible items.
+    Collapsible(CreateCollapsible<'a>),
     /// Represents a label component (V2).
     ///
     /// A label is used to hold other components in a modal.
@@ -496,6 +501,132 @@ impl<'a> CreateContainer<'a> {
 #[must_use]
 #[serde(untagged)]
 pub enum CreateContainerComponent<'a> {
+    ActionRow(CreateActionRow<'a>),
+    Section(CreateSection<'a>),
+    TextDisplay(CreateTextDisplay<'a>),
+    MediaGallery(CreateMediaGallery<'a>),
+    File(CreateFile<'a>),
+    Separator(CreateSeparator),
+    Collapsible(CreateCollapsible<'a>),
+}
+
+/// A builder for creating a collapsible.
+#[derive(Clone, Debug, Serialize)]
+#[must_use]
+pub struct CreateCollapsible<'a> {
+    #[serde(rename = "type")]
+    kind: ComponentType,
+    items: Cow<'a, [CreateCollapsibleItem<'a>]>,
+}
+
+impl<'a> CreateCollapsible<'a> {
+    /// Create a new collapsible, with an array of collapsible items inside.
+    ///
+    /// **Note**: At least one item is required, with a maximum of ten.
+    pub fn new(items: impl Into<Cow<'a, [CreateCollapsibleItem<'a>]>>) -> Self {
+        CreateCollapsible {
+            kind: ComponentType::Collapsible,
+            items: items.into(),
+        }
+    }
+
+    /// Sets the items of this collapsible, replacing the current value as set in [`Self::new`].
+    ///
+    /// **Note**: This will replace all existing items. Use [`Self::add_item()`] to add additional
+    /// items.
+    pub fn items(mut self, items: impl Into<Cow<'a, [CreateCollapsibleItem<'a>]>>) -> Self {
+        self.items = items.into();
+        self
+    }
+
+    /// Adds an additional item to this collapsible.
+    ///
+    /// **Note**: This will add additional items. Use [`Self::items()`] to replace them.
+    pub fn add_item(mut self, item: CreateCollapsibleItem<'a>) -> Self {
+        self.items.to_mut().push(item);
+        self
+    }
+}
+
+/// A builder for creating an individual collapsible item.
+#[derive(Clone, Debug, Serialize)]
+#[must_use]
+pub struct CreateCollapsibleItem<'a> {
+    label: Cow<'a, str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    description: Option<Cow<'a, str>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    expanded: Option<bool>,
+    components: Cow<'a, [CreateCollapsibleItemComponent<'a>]>,
+}
+
+impl<'a> CreateCollapsibleItem<'a> {
+    /// Create a collapsible item with the specified label and components.
+    ///
+    /// **Note**: At least one component required. Maximum label length is 100 characters; long
+    /// labels are truncated to one line.
+    pub fn new(
+        label: impl Into<Cow<'a, str>>,
+        components: impl Into<Cow<'a, [CreateCollapsibleItemComponent<'a>]>>,
+    ) -> Self {
+        Self {
+            label: label.into(),
+            description: None,
+            expanded: None,
+            components: components.into(),
+        }
+    }
+
+    /// Sets the label of this item, replacing the current value as set in [`Self::new`].
+    ///
+    /// **Note**: Max 100 characters. Long labels are truncated to one line.
+    pub fn label(mut self, label: impl Into<Cow<'a, str>>) -> Self {
+        self.label = label.into();
+        self
+    }
+
+    /// Sets the description of this item, which will display below the label text.
+    ///
+    /// **Note**: Max 100 characters. Long descriptions are truncated to two lines.
+    pub fn description(mut self, description: impl Into<Cow<'a, str>>) -> Self {
+        self.description = Some(description.into());
+        self
+    }
+
+    /// Sets whether the item is expanded when the message is first displayed.
+    ///
+    /// Defaults to `false`.
+    pub fn expanded(mut self, expanded: bool) -> Self {
+        self.expanded = Some(expanded);
+        self
+    }
+
+    /// Sets the components of this item. Replaces the current value as set in [`Self::new`].
+    ///
+    /// **Note**: This will replace all existing components. Use [`Self::add_component()`] to add
+    /// additional components.
+    pub fn components(
+        mut self,
+        components: impl Into<Cow<'a, [CreateCollapsibleItemComponent<'a>]>>,
+    ) -> Self {
+        self.components = components.into();
+        self
+    }
+
+    /// Adds an additional component to this item.
+    ///
+    /// **Note**: This will add additional components. Use [`Self::components()`] to replace them.
+    pub fn add_component(mut self, component: CreateCollapsibleItemComponent<'a>) -> Self {
+        self.components.to_mut().push(component);
+        self
+    }
+}
+
+/// An enum of all valid collapsible item components.
+#[derive(Clone, Debug, Serialize)]
+#[must_use]
+#[serde(untagged)]
+pub enum CreateCollapsibleItemComponent<'a> {
     ActionRow(CreateActionRow<'a>),
     Section(CreateSection<'a>),
     TextDisplay(CreateTextDisplay<'a>),
